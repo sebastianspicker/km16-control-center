@@ -7,11 +7,10 @@ analysis projects are excluded. No flashable custom firmware is provided.
 ## Source release
 
 1. From a clean checkout on macOS 14 or newer, run
-   `bash script/build_and_run.sh --build-only` using full Xcode with Swift 6 and
-   inspect the bundle
-   at `build/apps/KM16ControlCenter.app`. This validates bundle assembly and its
-   `Info.plist` and signs it ad-hoc (or with `KM16_SIGN_IDENTITY`); it does not
-   notarize, package, launch, or test integrations.
+   `bash script/build_and_run.sh --build-only` using full Xcode with Swift 6, then
+   inspect the bundle at `build/apps/KM16ControlCenter.app`. This validates bundle
+   assembly and its `Info.plist` and signs it ad-hoc (or with `KM16_SIGN_IDENTITY`);
+   it does not notarize, package, launch, or test integrations.
 2. Build the portable core as described in its
    [guide](../firmware/custom/README.md), and build the browser demo with
    `python3 scripts/build-site.py`.
@@ -45,18 +44,18 @@ release.
 ## Browser demo
 
 The separate **Browser demo** workflow requires a manual run on `main` to publish
-the static mockup to GitHub Pages
-after Pages is configured to use GitHub Actions. It deploys only the allowlisted
-`dist/site` output, never the repository root. See the [demo guide](../site/README.md)
-for local preview and first-time setup. A deployed demo does not distribute the
-native app or provide live device and desktop actions.
+the static mockup to GitHub Pages, after Pages is configured to use GitHub Actions.
+It deploys only the allowlisted `dist/site` output, never the repository root. See
+the [demo guide](../site/README.md) for local preview and first-time setup. A
+deployed demo does not distribute the native app or provide live device and desktop
+actions.
 
 ## Mac app release
 
-`bash script/build_and_run.sh --build-only` creates an ad-hoc signed development bundle.
-A binary release also needs Developer ID signing, notarization, stapling, packaging, and launch
-checks on a clean Mac running a supported macOS version. Keep signing credentials
-outside the repository.
+`bash script/build_and_run.sh --build-only` creates an ad-hoc signed development
+bundle. A binary release also needs Developer ID signing, notarization, stapling,
+packaging, and launch checks on a clean Mac running a supported macOS version. Keep
+signing credentials outside the repository.
 
 Check profile import/export, recovery, unsaved-change dialogs, keyboard navigation,
 VoiceOver, resizing, and the overlay. Test advertised desktop, OBS, and Codex actions

@@ -4,7 +4,7 @@ Describe the behavior you changed and the checks you ran in your pull request.
 
 ## Development builds
 
-Use macOS 14 or newer, full Xcode with a Swift 6 toolchain, Python 3.10 or newer,
+You need macOS 14 or newer, full Xcode with a Swift 6 toolchain, Python 3.10 or newer,
 Node.js, and CMake 3.16 or newer. Xcode supplies the Apple SDK, `xcrun clang`, and
 Swift. The Python tools use only the standard library. GitHub Actions runs the
 macOS build on a `macos-15` runner.
@@ -24,9 +24,9 @@ demo have their own build instructions in their linked guides below.
 
 The source-build workflow runs automatically only for Dependabot-authored PRs
 and remains manually dispatchable. On other PRs its `macos` job is skipped, and
-GitHub counts a skipped required check as passed, so run the build commands above
-(or dispatch the workflow) before merging. Before building, CI checks that no tracked file also matches the repository's
-ignore rules. This command must print nothing:
+GitHub counts a skipped required check as passed. Before merging, run the build
+commands above or dispatch the workflow. Before building, CI checks that no tracked
+file also matches the repository's ignore rules. This command must print nothing:
 
 ```sh
 git ls-files --cached --ignored --exclude-standard
@@ -35,8 +35,8 @@ git ls-files --cached --ignored --exclude-standard
 See the [firmware guide](firmware/custom/README.md) for C builds and the
 [app architecture](docs/development/COMPANION-ARCHITECTURE.md) for package boundaries.
 
-The app icon source is `packaging/AppIcon.png`. After changing
-it, run `bash script/build_app_icon.sh` to regenerate the bundled `.icns` file.
+The app icon source is `packaging/AppIcon.png`. After changing it, run
+`bash script/build_app_icon.sh` to regenerate the bundled `.icns` file.
 
 The [browser demo](site/README.md) is a static HTML/CSS/JavaScript mockup. Build its
 allowlisted Pages artifact, then check interactions and desktop and narrow layouts
