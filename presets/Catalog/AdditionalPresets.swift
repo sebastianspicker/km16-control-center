@@ -1,4 +1,3 @@
-import Foundation
 import KM16ControlCore
 
 extension Presets {

@@ -38,7 +38,6 @@ public struct DeckQuestion: Identifiable, Sendable {
 public struct DeckRequest: Identifiable, Sendable {
     public let id: String
     public let method: String
-    public let summary: String
     public let questions: [DeckQuestion]
     public let threadID: String
     public let turnID: String
@@ -55,10 +54,6 @@ public struct DeckRequest: Identifiable, Sendable {
         guard rawQuestions.count == parsedQuestions.count,
               Set(parsedQuestions.map(\.id)).count == parsedQuestions.count else { return nil }
         questions = parsedQuestions
-        let data = try? JSONEncoder().encode(p)
-        summary = method == "item/tool/requestUserInput"
-            ? String(String(decoding: data ?? Data(), as: UTF8.self).prefix(16_384))
-            : ""
         let supplied = p["availableDecisions"].array.compactMap(\.string)
         decisions = supplied.isEmpty ? ["accept", "decline", "cancel"] : supplied.filter { ["accept", "decline", "cancel"].contains($0) }
         approval = nil

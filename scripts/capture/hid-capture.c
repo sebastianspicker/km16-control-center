@@ -29,9 +29,7 @@ static enum capture_failure failure;
 static uint32_t failure_code;
 static CFIndex invalid_length;
 
-#ifndef HID_CAPTURE_UNIT_TEST
 static void interrupt_handler(int sig) { (void)sig; stopped = 1; }
-#endif
 static void fail_capture(enum capture_failure reason, uint32_t code) {
     if (failure == CAPTURE_OK) {
         failure = reason;
@@ -57,7 +55,6 @@ static void record_report(CFIndex len) {
     else if (payload_bytes >= MAX_CAPTURE_BYTES)
         fail_capture(CAPTURE_BYTE_LIMIT, 0);
 }
-#ifndef HID_CAPTURE_UNIT_TEST
 static long number(const char *s, int base, long max) {
     char *end = NULL;
     errno = 0;
@@ -73,7 +70,6 @@ static void match_number(CFMutableDictionaryRef d, CFStringRef key, int value) {
     CFDictionarySetValue(d, key, n);
     CFRelease(n);
 }
-#endif
 static void input(void *context, IOReturn result, void *sender,
                   IOHIDReportType type, uint32_t id, uint8_t *data, CFIndex len) {
     (void)context; (void)sender;
@@ -125,7 +121,6 @@ static void input(void *context, IOReturn result, void *sender,
     free(line);
     record_report(len);
 }
-#ifndef HID_CAPTURE_UNIT_TEST
 int main(int argc, char **argv) {
     if (argc != 6 || !strcmp(argv[1], "--help")) {
         fprintf(stderr, "Usage: %s VID PID USAGE_PAGE USAGE SECONDS\n"
@@ -200,4 +195,3 @@ int main(int argc, char **argv) {
     }
     return failure == CAPTURE_OK ? 0 : 5;
 }
-#endif

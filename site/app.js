@@ -28,7 +28,7 @@ const groups = [
   ['Media & Design', ['photo-editing', 'video-editing', '3d-modelling', 'music-production', 'recording-streaming', 'creative']],
 ];
 const dialNames = ['Upper left', 'Upper right', 'Main dial'];
-const turns = [['ccw', 'Counterclockwise', '◂'], ['press', 'Press', '●'], ['cw', 'Clockwise', '▸']];
+const turns = [['ccw', '◂'], ['press', '●'], ['cw', '▸']];
 const keyIDs = Array.from({length: 16}, (_, index) => `key-${Math.floor(index / 4)}-${index % 4}`);
 const compact = matchMedia('(max-width: 719px)');
 const isMac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
@@ -142,7 +142,7 @@ function renderControls() {
     dial.append(pointer);
     const legends = element('div', 'knob-legends');
     legends.append(element('p', 'knob-name', name));
-    for (const [input, , glyph] of turns) {
+    for (const [input, glyph] of turns) {
       const id = `encoder-${index}-${input}`;
       const assigned = bindingFor(id);
       const legend = controlButton(id, 'legend');
@@ -256,7 +256,6 @@ function validate(data) {
 }
 async function load() {
   $('load-state').replaceChildren(element('p', '', 'Loading factory presets…'));
-  $('load-state').classList.remove('is-error');
   try {
     const response = await fetch('./presets.json');
     if (!response.ok) throw new Error('Preset request failed');
@@ -266,7 +265,6 @@ async function load() {
     $('app').hidden = false;
     $('reset').disabled = false;
   } catch {
-    $('load-state').classList.add('is-error');
     $('load-state').replaceChildren(
       element('p', 'load-title', 'The factory presets did not load.'),
       element('p', '', 'The page needs presets.json from the same folder. If you opened index.html from disk, serve the folder over HTTP instead.'),

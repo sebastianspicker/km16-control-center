@@ -26,7 +26,7 @@ public enum ActionSpecificationError: Error, LocalizedError, Equatable, Sendable
     }
 }
 
-public struct ShortcutSpec: Codable, Equatable, Sendable {
+public struct ShortcutSpec: Equatable, Sendable {
     public let key: String
     public let modifiers: [String]
 

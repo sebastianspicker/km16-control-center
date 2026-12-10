@@ -1,9 +1,8 @@
 import Foundation
 
 /// Presentation order is derived from preset identity, so renamed and edited profiles stay intact.
-public enum ProfileGroup: String, CaseIterable, Identifiable, Sendable {
+public enum ProfileGroup: String, CaseIterable, Sendable {
     case everyday, development, work, media, custom
-    public var id: Self { self }
     public var title: String {
         switch self {
         case .everyday: "Everyday"

@@ -1,4 +1,4 @@
-public enum OBSOperation: String, CaseIterable, Codable, Sendable {
+public enum OBSOperation: String, CaseIterable, Sendable {
     case scene1 = "scene-1"
     case scene2 = "scene-2"
     case scene3 = "scene-3"

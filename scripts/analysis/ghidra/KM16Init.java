@@ -2,10 +2,8 @@
 //@category KM16
 import ghidra.app.script.GhidraScript;
 import ghidra.program.model.address.*;
-import ghidra.program.model.data.*;
 import ghidra.program.model.lang.Register;
 import ghidra.program.model.mem.*;
-import ghidra.program.model.symbol.SourceType;
 import java.math.BigInteger;
 
 public class KM16Init extends GhidraScript {

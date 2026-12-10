@@ -11,11 +11,6 @@
  * issued inside a worker.
  */
 (function installEntry(root, factory) {
-  if (typeof module === "object" && module.exports) {
-    module.exports = { installWebHIDTrace: factory };
-    return;
-  }
-
   if (root.webhidTrace && root.webhidTrace.__webhidTrace === true) {
     root.webhidTrace.stop();
   }
@@ -24,18 +19,10 @@
     "WebHID trace installed. Select a device before capture, for example: " +
       "webhidTrace.select({vendorId: 0x28e9, productId: 0x3145})",
   );
-})(typeof globalThis === "object" ? globalThis : window, function installWebHIDTrace(
-  root,
-  options,
-) {
+})(globalThis, function installWebHIDTrace(root) {
   "use strict";
 
-  const settings = options || {};
-  const requestedLimit = Number(settings.maxEntries);
-  const maxEntries =
-    Number.isSafeInteger(requestedLimit) && requestedLimit > 0
-      ? requestedLimit
-      : 2_000;
+  const maxEntries = 2_000;
   const entries = [];
   let firstEntry = 0;
   const listeners = new Map();

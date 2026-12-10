@@ -430,11 +430,6 @@ time {
   gap: var(--s-3);
 }
 
-.card-meta span + span::before {
-  content: "·";
-  margin-right: var(--s-3);
-}
-
 .card-model {
   text-align: right;
 }
@@ -732,7 +727,6 @@ time {
   }
   .knob,
   .knob-main {
-    grid-template-columns: 3.5rem minmax(0, 1fr);
     padding-top: 0;
     border-top: 0;
   }
@@ -743,17 +737,13 @@ time {
     width: 3.5rem;
     margin-top: 0;
   }
-  .knob-main .dial {
-    width: 3.5rem;
-  }
 }
 
 @container card (max-width: 30rem) {
   .knobs {
     gap: var(--s-3);
   }
-  .dial,
-  .knob-main .dial {
+  .dial {
     width: 2.75rem;
   }
   .legend {
@@ -855,11 +845,6 @@ time {
   line-height: 1.1;
   letter-spacing: -.02em;
   overflow-wrap: anywhere;
-}
-
-.entry.ink-runs .entry-code,
-.entry.ink-types .entry-code:not(:empty) {
-  color: var(--ink);
 }
 
 .payload {
@@ -1197,9 +1182,6 @@ time {
   .index-item {
     min-height: 2.75rem;
     font-size: var(--fs-18);
-  }
-  .card {
-    border-radius: var(--radius-card);
   }
   .card-head {
     padding: var(--s-3) var(--s-3) var(--s-4);

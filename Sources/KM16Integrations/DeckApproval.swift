@@ -24,7 +24,6 @@ struct DeckApprovalKey: Hashable, Sendable {
 
 struct DeckApprovalSource: Sendable {
     let key: DeckApprovalKey
-    let method: String
     let params: JSONValue?
     let paramsText: String?
     let issue: String?
@@ -50,14 +49,14 @@ extension CodexDeckClient {
               let itemID = params["itemId"].string, !itemID.isEmpty else { return nil }
         let key = DeckApprovalKey(threadID: request.threadID, turnID: request.turnID, itemID: itemID)
         guard let text = Self.approvalJSON(params) else {
-            return DeckApprovalSource(key: key, method: request.method, params: nil, paramsText: nil,
+            return DeckApprovalSource(key: key, params: nil, paramsText: nil,
                                       issue: "Accept is disabled because the request parameters are malformed.")
         }
         guard text.utf8.count <= Self.approvalEvidenceLimit else {
-            return DeckApprovalSource(key: key, method: request.method, params: nil, paramsText: nil,
+            return DeckApprovalSource(key: key, params: nil, paramsText: nil,
                                       issue: "Accept is disabled because the complete request exceeds the 16 KiB evidence limit.")
         }
-        return DeckApprovalSource(key: key, method: request.method, params: params, paramsText: text,
+        return DeckApprovalSource(key: key, params: params, paramsText: text,
                                   issue: Self.requestSemanticsIssue(method: request.method, params: params))
     }
 

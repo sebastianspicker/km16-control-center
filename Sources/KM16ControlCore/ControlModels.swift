@@ -1,6 +1,6 @@
 import Foundation
 
-public struct ControlID: RawRepresentable, Hashable, Codable, Sendable, Comparable, Identifiable {
+public struct ControlID: RawRepresentable, Hashable, Codable, Sendable, Identifiable {
     public let rawValue: String
     public var id: String { rawValue }
 
@@ -28,8 +28,6 @@ public struct ControlID: RawRepresentable, Hashable, Codable, Sendable, Comparab
         EncoderInput.allCases.map { encoder(index, $0)! }
     }
     public static let all = keys + encoders
-
-    public static func < (lhs: ControlID, rhs: ControlID) -> Bool { lhs.rawValue < rhs.rawValue }
 
     public init(from decoder: Decoder) throws {
         let container = try decoder.singleValueContainer()

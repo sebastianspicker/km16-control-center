@@ -1,6 +1,5 @@
 #include "km16/encoder.h"
 
-#include <limits.h>
 #include <stddef.h>
 
 static const int8_t gray_transitions[16] = {
