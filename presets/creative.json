@@ -164,33 +164,13 @@
         },
         {
           "action" : {
-            "detail" : "Scroll upward or select the previous sidebar item.",
-            "kind" : "shortcut",
-            "label" : "Scroll up a line",
-            "parameter" : "up",
-            "targetBundleID" : "com.apple.Preview"
-          },
-          "controlID" : "encoder-0-ccw"
-        },
-        {
-          "action" : {
-            "detail" : "Scroll downward or select the next sidebar item.",
-            "kind" : "shortcut",
-            "label" : "Scroll down a line",
-            "parameter" : "down",
-            "targetBundleID" : "com.apple.Preview"
-          },
-          "controlID" : "encoder-0-cw"
-        },
-        {
-          "action" : {
             "detail" : "Move up one screen or show the previous image.",
             "kind" : "shortcut",
             "label" : "Previous screen",
             "parameter" : "pageup",
             "targetBundleID" : "com.apple.Preview"
           },
-          "controlID" : "encoder-0-press"
+          "controlID" : "encoder-0-ccw"
         },
         {
           "action" : {
@@ -200,7 +180,17 @@
             "parameter" : "pagedown",
             "targetBundleID" : "com.apple.Preview"
           },
-          "controlID" : "encoder-1-ccw"
+          "controlID" : "encoder-0-cw"
+        },
+        {
+          "action" : {
+            "detail" : "Fit images to the Preview window.",
+            "kind" : "shortcut",
+            "label" : "Zoom to fit",
+            "parameter" : "alt+cmd+9",
+            "targetBundleID" : "com.apple.Preview"
+          },
+          "controlID" : "encoder-0-press"
         },
         {
           "action" : {
@@ -210,7 +200,7 @@
             "parameter" : "alt+pageup",
             "targetBundleID" : "com.apple.Preview"
           },
-          "controlID" : "encoder-1-cw"
+          "controlID" : "encoder-1-ccw"
         },
         {
           "action" : {
@@ -218,6 +208,16 @@
             "kind" : "shortcut",
             "label" : "Next document",
             "parameter" : "alt+pagedown",
+            "targetBundleID" : "com.apple.Preview"
+          },
+          "controlID" : "encoder-1-cw"
+        },
+        {
+          "action" : {
+            "detail" : "Enter or leave Preview full screen mode.",
+            "kind" : "shortcut",
+            "label" : "Full screen",
+            "parameter" : "ctrl+cmd+f",
             "targetBundleID" : "com.apple.Preview"
           },
           "controlID" : "encoder-1-press"

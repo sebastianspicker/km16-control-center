@@ -55,7 +55,9 @@ public struct DeckRequest: Identifiable, Sendable {
               Set(parsedQuestions.map(\.id)).count == parsedQuestions.count else { return nil }
         questions = parsedQuestions
         let supplied = p["availableDecisions"].array.compactMap(\.string)
-        decisions = supplied.isEmpty ? ["accept", "decline", "cancel"] : supplied.filter { ["accept", "decline", "cancel"].contains($0) }
+        let known = supplied.filter { ["accept", "decline", "cancel"].contains($0) }
+        // Offered only decisions this client cannot send: still let the user decline, never accept.
+        decisions = supplied.isEmpty ? ["accept", "decline", "cancel"] : (known.isEmpty ? ["decline", "cancel"] : known)
         approval = nil
     }
 }
@@ -65,6 +67,7 @@ struct DeckSnapshot {
     var plan = ""
     var turnID: String?
     var state = "Ready"
-    var messages: [String: String] = [:]
+    /// Agent message ids already streamed in this turn; `item/completed` adds only the others.
+    var messages = Set<String>()
     var completedTurns = Set<String>()
 }

@@ -11,6 +11,17 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # The jobs below run only on main; started from another branch, the run must fail, not pass empty.
+  require-main:
+    if: github.ref != 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 1
+    steps:
+      - name: Refuse a run from another branch
+        run: |
+          echo "Run this workflow from main. Nothing was built or deployed." >&2
+          exit 1
+
   build:
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest

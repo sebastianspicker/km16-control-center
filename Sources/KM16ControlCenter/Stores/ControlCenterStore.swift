@@ -53,6 +53,8 @@ final class ControlCenterStore {
     private let ownBundleIdentifier: String?
     /// The profiles file as this store last loaded or saved it (nil: no file).
     @ObservationIgnored private var knownFileData: Data?
+    /// The text field the last edit typed into; further typing there joins that undo step.
+    @ObservationIgnored private var typingField: String?
 
     init(persistence: ProfilePersistence, dispatcher: SimulationDispatcher = SimulationDispatcher(), ownBundleIdentifier: String? = Bundle.main.bundleIdentifier) {
         self.persistence = persistence
@@ -124,6 +126,7 @@ final class ControlCenterStore {
         let cleaned = name.trimmingCharacters(in: .whitespacesAndNewlines)
         let profile = library.createProfile(named: cleaned.isEmpty ? "Untitled Profile" : cleaned)
         mutate("Created \(profile.name).") { document = library.document }
+        pinActiveProfile()
     }
 
     func duplicateActiveProfile() {
@@ -132,6 +135,7 @@ final class ControlCenterStore {
         let originalName = activeProfile.name
         guard library.duplicateActiveProfile() != nil else { return }
         mutate("Duplicated \(originalName).") { document = library.document }
+        pinActiveProfile()
     }
 
     func renameActiveProfile(to name: String) {
@@ -174,6 +178,7 @@ final class ControlCenterStore {
         guard library.canAddProfiles() else { statusMessage = profileLimitMessage; return }
         library.addPreset(preset)
         mutate("Added the \(preset.name) preset.") { document = library.document }
+        pinActiveProfile()
     }
 
     var missingPresets: [Profile] {
@@ -189,20 +194,36 @@ final class ControlCenterStore {
         mutate("Added \(missing.count) missing presets.") { document = library.document }
     }
 
-    func updateSelected(action: ControlAction) {
-        mutate("Edited \(selectedControlID.rawValue).") {
+    /// `typing: false` for buttons that rewrite a typed field (Add Argument, Choose…): their own undo step.
+    func updateSelected(action: ControlAction, typing: Bool = true) {
+        let current = selectedBinding.action
+        let fields: [(name: String, value: KeyPath<ControlAction, String>)] = [("label", \.label), ("parameter", \.parameter), ("detail", \.detail)]
+        let changed = fields.filter { current[keyPath: $0.value] != action[keyPath: $0.value] }
+        // Pickers and shortcut capture also write the parameter: only typed parameters join a step.
+        let typedParameter = [.snippet, .launchApp, .shell].contains(action.kind) || (current.parameter.hasPrefix("prompt:") && action.parameter.hasPrefix("prompt:"))
+        let field = typing && changed.count == 1 && current.kind == action.kind && current.targetBundleID == action.targetBundleID
+            && (changed[0].name != "parameter" || typedParameter)
+            ? "\(document.activeProfileID)/\(selectedControlID.rawValue)/\(changed[0].name)" : nil
+        mutate("Edited \(selectedControlID.rawValue).", typing: field) {
             guard let profileIndex = document.profiles.firstIndex(where: { $0.id == document.activeProfileID }),
                   let bindingIndex = document.profiles[profileIndex].bindings.firstIndex(where: { $0.controlID == selectedControlID }) else { return }
             document.profiles[profileIndex].bindings[bindingIndex].action = action
         }
     }
 
-    func updateActiveProfile(summary: String? = nil, matchingBundleIDs: [String]? = nil) {
+    @discardableResult
+    func updateActiveProfile(summary: String? = nil, matchingBundleIDs: [String]? = nil) -> Bool {
+        // Saving validates these too, but its error does not say which identifier or where to fix it.
+        if let invalid = matchingBundleIDs?.first(where: { !ActionValidator.isValidBundleID($0) }) {
+            statusMessage = "\(invalid) is not a bundle identifier (for example com.apple.Safari). Nothing was changed."
+            return false
+        }
         mutate("Updated profile matching settings.") {
             guard let index = document.profiles.firstIndex(where: { $0.id == document.activeProfileID }) else { return }
             if let summary { document.profiles[index].summary = summary }
             if let matchingBundleIDs { document.profiles[index].matchingBundleIDs = matchingBundleIDs }
         }
+        return true
     }
 
     func matchForegroundApplication(bundleID: String? = NSWorkspace.shared.frontmostApplication?.bundleIdentifier) {
@@ -311,8 +332,14 @@ final class ControlCenterStore {
                 statusMessage = "Import would exceed the \(ProfilePersistence.maximumProfileCount)-profile limit; the current library is unchanged."
                 return
             }
-            replaceDocument(result, message: "Imported \(candidate.profiles.count) profiles using \(mode.title.lowercased()). Save to persist the working copy.")
-            Diagnostics.library.info("Imported \(candidate.profiles.count) profiles (\(mode.rawValue, privacy: .public)).")
+            guard result.profiles != document.profiles else {
+                statusMessage = "Import changed nothing: the library already has these profiles."
+                return
+            }
+            // A merge counts what it added or replaced; same-name profiles it kept are not imported.
+            let imported = mode == .replace ? candidate.profiles.count : result.profiles.filter { !document.profiles.contains($0) }.count
+            replaceDocument(result, message: "Imported \(imported) profiles using \(mode.title.lowercased()). Save to persist the working copy.")
+            Diagnostics.library.info("Imported \(imported) profiles (\(mode.rawValue, privacy: .public)).")
         } catch {
             statusMessage = "Import rejected; current profiles are unchanged: \(error.localizedDescription)"
             Diagnostics.library.error("Import rejected: [\(IntegrationLog.category(of: error), privacy: .public)] \(error.localizedDescription, privacy: .private)")
@@ -330,6 +357,7 @@ final class ControlCenterStore {
 
     func undo() {
         guard let previous = undoHistory.popLast() else { return }
+        typingField = nil
         redoHistory.append(document)
         document = previous
         normalizeTransientState()
@@ -338,6 +366,7 @@ final class ControlCenterStore {
 
     func redo() {
         guard let next = redoHistory.popLast() else { return }
+        typingField = nil
         undoHistory.append(document)
         document = next
         normalizeTransientState()
@@ -366,11 +395,12 @@ final class ControlCenterStore {
         }
     }
 
-    private func mutate(_ message: String, _ change: () -> Void) {
+    private func mutate(_ message: String, typing field: String? = nil, _ change: () -> Void) {
         let before = document
         change()
         guard document != before else { return }
-        appendUndo(before)
+        if field == nil || field != typingField || undoHistory.isEmpty { appendUndo(before) }
+        typingField = field
         redoHistory.removeAll()
         statusMessage = "\(message) Select Save to persist this local change."
     }
@@ -380,6 +410,7 @@ final class ControlCenterStore {
         document = replacement
         normalizeTransientState()
         appendUndo(before); redoHistory.removeAll()
+        typingField = nil
         statusMessage = message
     }
 
@@ -400,6 +431,9 @@ final class ControlCenterStore {
 
     private var profileLimitMessage: String { "A profile library can contain at most \(ProfilePersistence.maximumProfileCount) profiles." }
 
+    /// A profile the user just made is chosen by hand: keep it shown, as `select` does.
+    private func pinActiveProfile() { manualProfileOverrideID = document.activeProfileID }
+
     private func appendUndo(_ document: ProfileDocument) {
         undoHistory.append(document)
         if undoHistory.count > 100 { undoHistory.removeFirst(undoHistory.count - 100) }
@@ -417,5 +451,7 @@ final class ControlCenterStore {
         if !document.profiles.contains(where: { $0.id == document.activeProfileID }) {
             document.activeProfileID = fallbackProfile.id
         }
+        // Undo, redo and import restore the shown profile; a manual pin keeps that one shown.
+        if manualProfileOverrideID != nil { manualProfileOverrideID = document.activeProfileID }
     }
 }

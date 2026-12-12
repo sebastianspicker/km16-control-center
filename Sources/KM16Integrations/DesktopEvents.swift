@@ -15,12 +15,13 @@ enum DesktopEvents {
         down.postToPid(targetPID); up.postToPid(targetPID)
     }
     static func text(_ text: String, targetPID: pid_t) throws {
-        guard text.utf16.count <= 16_384 else { throw IntegrationError.message("Snippets are limited to 16,384 UTF-16 units.") }
         // Each Character keeps surrogate pairs and composed Unicode intact. No clipboard is modified.
         for character in text {
             let units = Array(String(character).utf16)
             guard let down = CGEvent(keyboardEventSource: nil, virtualKey: 0, keyDown: true),
                   let up = CGEvent(keyboardEventSource: nil, virtualKey: 0, keyDown: false) else { throw IntegrationError.message("Could not create text events.") }
+            // Like `shortcut`, set flags explicitly: modifiers still held from Run Selected must not join the text.
+            down.flags = []; up.flags = []
             units.withUnsafeBufferPointer { buffer in
                 down.keyboardSetUnicodeString(stringLength: buffer.count, unicodeString: buffer.baseAddress)
                 up.keyboardSetUnicodeString(stringLength: buffer.count, unicodeString: buffer.baseAddress)
@@ -59,7 +60,7 @@ enum DesktopEvents {
     }
 }
 
-/// Resolves a shortcut against the selected keyboard layout without sending input.
+/// Named keys shared by event dispatch and the shortcut capture field.
 @MainActor public enum DesktopShortcutResolver {
     /// Canonical key names, as `ShortcutSpec.parse` returns them, mapped to macOS virtual key codes.
     /// The shortcut capture field derives its reverse map from this table.
@@ -71,5 +72,4 @@ enum DesktopEvents {
         "f9": 101, "f10": 109, "f11": 103, "f12": 111, "f13": 105, "f14": 107, "f15": 113,
         "f16": 106, "f17": 64, "f18": 79, "f19": 80, "f20": 90
     ]
-    public static func canResolve(_ shortcut: ShortcutSpec) -> Bool { DesktopEvents.keyCode(shortcut.key) != nil }
 }

@@ -109,12 +109,13 @@ extension StudioStyle {
     }
 
     /// The short code printed under a legend: what the control literally sends.
-    static func legendCode(_ action: ControlAction) -> String {
+    /// `profiles` names a profile-switch target the inspector stored by UUID.
+    static func legendCode(_ action: ControlAction, profiles: [Profile] = []) -> String {
         let value = action.parameter.trimmingCharacters(in: .whitespacesAndNewlines)
         switch action.kind {
         case .shortcut: return shortcutLabel(value)
         case .launchApp: return value.split(separator: ".").last.map(String.init) ?? value
-        case .profileSwitch: return "→ \(value)"
+        case .profileSwitch: return "→ \(UUID(uuidString: value).flatMap { id in profiles.first { $0.id == id }?.name } ?? value)"
         case .snippet: return "“\(value)”"
         case .shell: return (try? ProcessSpec.parse(value)).map { URL(filePath: $0.executable).lastPathComponent } ?? "process"
         case .disabled: return "—"

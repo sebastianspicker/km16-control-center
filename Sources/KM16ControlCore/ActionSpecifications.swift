@@ -83,7 +83,10 @@ public struct ShortcutSpec: Equatable, Sendable {
 
     private static func canonicalKey(_ rawKey: String) -> String {
         let normalized = rawKey.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-        return keyAliases[normalized] ?? normalized
+        let key = keyAliases[normalized] ?? normalized
+        // "f01" passes the range check below; store the spelling dispatch can send ("f1").
+        if isFunctionKey(key), let number = Int(key.dropFirst()) { return "f\(number)" }
+        return key
     }
 
     private static func isFunctionKey(_ key: String) -> Bool {

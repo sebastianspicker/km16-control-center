@@ -10,8 +10,9 @@ extension CodexDeckClient {
             return try await startThread()
         case "previous-task", "next-task":
             guard !threads.isEmpty else { throw IntegrationError.message("No threads in this workspace.") }
-            let current = threads.firstIndex { $0.id == selectedThreadID } ?? 0
             let delta = parameter == "next-task" ? 1 : -1
+            // No selection: Next opens the first thread, Previous the last.
+            let current = threads.firstIndex { $0.id == selectedThreadID } ?? (delta > 0 ? -1 : 0)
             let next = (current + delta + threads.count) % threads.count
             try await selectThread(threads[next].id)
             return "Opened \(threads[next].title)."
@@ -32,11 +33,12 @@ extension CodexDeckClient {
             guard !diff.isEmpty else { throw IntegrationError.message("No diff is available for the selected thread.") }
             diffRevealCounter += 1
             return "Opened the Agent Deck diff."
-        case "scroll-up": outputScrollOffset = max(0, outputScrollOffset - 1); return "Moved output selection up."
-        case "scroll-down":
-            // Clamp to the last line the output view shows, so Scroll up responds immediately afterwards.
-            outputScrollOffset = min(outputScrollOffset + 1, max(0, output.components(separatedBy: .newlines).count - 1))
-            return "Moved output selection down."
+        case "scroll-up", "scroll-down":
+            // Clamp to the last line the output view shows, so the other direction responds at once.
+            let lastLine = max(0, output.components(separatedBy: .newlines).count - 1)
+            let current = min(outputScrollOffset, lastLine)
+            outputScrollOffset = max(0, min(current + (parameter == "scroll-down" ? 1 : -1), lastLine))
+            return parameter == "scroll-down" ? "Moved output selection down." : "Moved output selection up."
         default:
             let prompts = [
                 "review-changes": "Review the current working-tree changes for bugs and regressions. Report findings with file references. Do not modify files.",

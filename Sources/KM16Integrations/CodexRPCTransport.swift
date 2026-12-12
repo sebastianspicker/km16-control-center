@@ -66,7 +66,8 @@ public final class CodexRPCTransport: DeckTransport {
         let unread = UnreadByteCount(), unreadLimit = Self.maximumUnreadBytes
         stdout.fileHandleForReading.readabilityHandler = { handle in
             let data = handle.availableData
-            if data.isEmpty { continuation.finish(); return }
+            // At EOF the handle stays readable and would call this in a loop.
+            if data.isEmpty { handle.readabilityHandler = nil; continuation.finish(); return }
             guard unread.add(data.count) <= unreadLimit else { continuation.finish(); return }
             if case .dropped = continuation.yield(data) { continuation.finish() }
         }
@@ -78,13 +79,25 @@ public final class CodexRPCTransport: DeckTransport {
                 catch { self.fail(error.localizedDescription); return }
             }
             guard let self, self.generation == token else { return }
-            self.fail("Codex stream closed or exceeded the pending-input limit.")
+            // End of output usually means Codex is exiting: wait briefly so the reason names its status.
+            for _ in 0..<25 where self.generation == token && self.process?.isRunning == true {
+                try? await Task.sleep(for: .milliseconds(20))
+            }
+            guard self.generation == token else { return }
+            if let process = self.process, !process.isRunning { self.fail("Codex exited (\(process.terminationStatus)).") }
+            else { self.fail("Codex stream closed or exceeded the pending-input limit.") }
         }
         // Drain stderr without collecting potentially sensitive account/configuration diagnostics.
-        stderr.fileHandleForReading.readabilityHandler = { handle in _ = handle.availableData }
+        stderr.fileHandleForReading.readabilityHandler = { handle in if handle.availableData.isEmpty { handle.readabilityHandler = nil } }
         task.terminationHandler = { [weak self] process in
             let status = process.terminationStatus
             Task { @MainActor [weak self] in
+                // Replies Codex wrote before exiting may still be queued: the reader decodes them and
+                // reports the exit at end of output. Report it here only if output stays open (a child holds it).
+                for _ in 0..<50 {
+                    try? await Task.sleep(for: .milliseconds(20))
+                    guard self?.generation == token else { return }
+                }
                 guard let self, self.generation == token else { return }
                 self.fail("Codex exited (\(status)).")
             }

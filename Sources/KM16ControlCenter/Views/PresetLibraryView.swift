@@ -77,7 +77,8 @@ struct PresetLibraryView: View {
             }.padding(18)
         }
         .frame(width: 850, height: 650)
-        .onAppear { selectedID = store.activeProfile.presetID ?? "desktop" }
+        // An imported profile may carry a presetID this catalog does not have: keep Desktop then.
+        .onAppear { if let id = store.activeProfile.presetID, Presets.all.contains(where: { $0.presetID == id }) { selectedID = id } }
         .alert("Setup Export Failed", isPresented: Binding(get: { exportError != nil }, set: { if !$0 { exportError = nil } })) {
             Button("OK", role: .cancel) {}
         } message: { Text(exportError ?? "") }

@@ -48,7 +48,8 @@ public final class BoundedProcessRunner {
             let result = waitpid(child, &status, WNOHANG)
             if result == child { break }
             if result < 0 && errno != EINTR { throw IntegrationError.message("Could not collect command status.") }
-            try? await Task.sleep(for: .milliseconds(20))
+            // Not Task.sleep: once the task is cancelled it returns at once and this loop would spin.
+            await withCheckedContinuation { done in DispatchQueue.main.asyncAfter(deadline: .now() + .milliseconds(20)) { done.resume() } }
         }
         if cancelled { throw CancellationError() }
         if deadline != nil { throw IntegrationError.message("Command timed out after \(timeout) seconds.") }

@@ -49,8 +49,8 @@ public final class CodexDeckClient {
         self.transport.onMessage = { [weak self] message in self?.receive(message) }
         self.transport.onClose = { [weak self] reason in
             guard let self else { return }
-            self.epoch = UUID(); self.isConnected = false; self.state = "Disconnected"
-            self.activeTurnID = nil; self.requests.removeAll(); self.clearApprovalState(); self.lastError = reason
+            // The thread state belongs to the closed server: a reconnect resumes threads afresh.
+            self.reset(); self.lastError = reason
             IntegrationLog.codex.notice("Codex connection closed: \(reason, privacy: .public)")
         }
     }
@@ -84,7 +84,10 @@ public final class CodexDeckClient {
         }
     }
     public func disconnect() {
-        epoch = UUID(); transport.stop(); isConnected = false; state = "Disconnected"
+        transport.stop(); reset()
+    }
+    private func reset() {
+        epoch = UUID(); isConnected = false; state = "Disconnected"
         requests.removeAll(); clearApprovalState(); activeTurnID = nil; selectedThreadID = nil
         threads.removeAll(); snapshots.removeAll(); output = ""; diff = ""; plan = ""; changedFiles = []; busy = false
     }

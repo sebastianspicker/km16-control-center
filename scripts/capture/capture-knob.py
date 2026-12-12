@@ -164,9 +164,10 @@ def main(argv=None):
     runner_error = None
 
     def stop(signum, frame):
-        del signum, frame
+        del frame
         nonlocal stopped
-        stopped = True
+        # Internal calls (a child exited, a runner error) pass no signal.
+        stopped = stopped or signum is not None
         for _, process, _, _ in processes:
             if process.poll() is None:
                 process.send_signal(signal.SIGINT)
@@ -190,6 +191,8 @@ def main(argv=None):
     (out / "capture.json").write_text(json.dumps(meta, indent=2) + "\n")
     try:
         for name, page, usage in INTERFACES:
+            if stopped:
+                break
             meta["interfaces"][name] = {"usage_page": page, "usage": usage}
             data = (out / (name + ".jsonl")).open("x")
             try:

@@ -5,13 +5,13 @@ set(CMAKE_C_STANDARD 11)
 set(CMAKE_C_STANDARD_REQUIRED ON)
 set(CMAKE_C_EXTENSIONS OFF)
 
-add_library(km16_core STATIC
-    src/board_profile.c
-    src/debounce.c
-    src/encoder.c
-    src/led_pwm.c
-    src/uart_frame.c
-)
+# One list for the host library and the Cortex-M3 check below.
+set(KM16_CORE_NAMES board_profile debounce encoder led_pwm uart_frame)
+set(KM16_CORE_SOURCES)
+foreach(name IN LISTS KM16_CORE_NAMES)
+    list(APPEND KM16_CORE_SOURCES src/${name}.c)
+endforeach()
+add_library(km16_core STATIC ${KM16_CORE_SOURCES})
 target_include_directories(km16_core PUBLIC include)
 
 if(CMAKE_C_COMPILER_ID MATCHES "Clang|GNU")
@@ -29,13 +29,14 @@ if(KM16_CLANG_EXECUTABLE)
         -ffreestanding -fno-builtin -Wall -Wextra -Wpedantic -Werror
         -I${CMAKE_CURRENT_SOURCE_DIR}/include
     )
+    set(KM16_CORTEX_COMMANDS)
+    foreach(name IN LISTS KM16_CORE_NAMES)
+        list(APPEND KM16_CORTEX_COMMANDS COMMAND ${KM16_CLANG_EXECUTABLE} ${KM16_CORTEX_FLAGS}
+            -c ${CMAKE_CURRENT_SOURCE_DIR}/src/${name}.c -o ${KM16_CORTEX_OBJECT_DIR}/${name}.o)
+    endforeach()
     add_custom_target(cortex-m3-objects
         COMMAND ${CMAKE_COMMAND} -E make_directory "${KM16_CORTEX_OBJECT_DIR}"
-        COMMAND ${KM16_CLANG_EXECUTABLE} ${KM16_CORTEX_FLAGS} -c ${CMAKE_CURRENT_SOURCE_DIR}/src/board_profile.c -o ${KM16_CORTEX_OBJECT_DIR}/board_profile.o
-        COMMAND ${KM16_CLANG_EXECUTABLE} ${KM16_CORTEX_FLAGS} -c ${CMAKE_CURRENT_SOURCE_DIR}/src/debounce.c -o ${KM16_CORTEX_OBJECT_DIR}/debounce.o
-        COMMAND ${KM16_CLANG_EXECUTABLE} ${KM16_CORTEX_FLAGS} -c ${CMAKE_CURRENT_SOURCE_DIR}/src/encoder.c -o ${KM16_CORTEX_OBJECT_DIR}/encoder.o
-        COMMAND ${KM16_CLANG_EXECUTABLE} ${KM16_CORTEX_FLAGS} -c ${CMAKE_CURRENT_SOURCE_DIR}/src/led_pwm.c -o ${KM16_CORTEX_OBJECT_DIR}/led_pwm.o
-        COMMAND ${KM16_CLANG_EXECUTABLE} ${KM16_CORTEX_FLAGS} -c ${CMAKE_CURRENT_SOURCE_DIR}/src/uart_frame.c -o ${KM16_CORTEX_OBJECT_DIR}/uart_frame.o
+        ${KM16_CORTEX_COMMANDS}
         COMMENT "Compile portable core objects for ARM Cortex-M3 (no link or firmware image)"
         VERBATIM
     )

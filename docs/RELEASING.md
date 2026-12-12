@@ -20,8 +20,9 @@ analysis projects are excluded. No flashable custom firmware is provided.
    Ignore rules do not remove files already tracked. Include `LICENSE`; check
    redistribution terms for any third-party additions.
 5. Update the version of each component being released: the app bundle version is
-   in `script/build_and_run.sh` (currently `0.2.0`); the C core version is in
-   `firmware/custom/CMakeLists.txt` (currently `0.1.0`).
+   in `script/build_and_run.sh` (currently `0.2.0`) and, to match it, the `clientInfo`
+   version the app reports to Codex in `Sources/KM16Integrations/CodexDeckClient.swift`;
+   the C core version is in `firmware/custom/CMakeLists.txt` (currently `0.1.0`).
 6. Commit the reviewed source, then tag that exact commit.
 
 GitHub generates source archives for tags. To prepare one locally from the reviewed

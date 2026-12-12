@@ -57,8 +57,9 @@ function controlPosition(id) {
   return type === 'key' ? `Row ${Number(row) + 1} · Column ${Number(column) + 1}` : `Knob ${Number(row) + 1} of 3`;
 }
 function shortcutDisplay(value) {
-  const symbols = {cmd: '⌘', shift: '⇧', alt: '⌥', ctrl: '⌃', enter: '↩', esc: '⎋', escape: '⎋', tab: '⇥', delete: '⌫', space: 'Space', up: '↑', down: '↓', left: '←', right: '→', pageup: '⇞', pagedown: '⇟', plus: '+', minus: '−', backtick: '`'};
-  return value.split('+').map((part) => symbols[part] || part.toUpperCase()).join('');
+  // Includes the aliases ShortcutSpec.parse accepts (ActionSpecifications.swift).
+  const symbols = {cmd: '⌘', command: '⌘', shift: '⇧', alt: '⌥', option: '⌥', opt: '⌥', ctrl: '⌃', control: '⌃', enter: '↩', return: '↩', esc: '⎋', escape: '⎋', tab: '⇥', delete: '⌫', backspace: '⌫', space: 'Space', up: '↑', down: '↓', left: '←', right: '→', pageup: '⇞', pagedown: '⇟', pgup: '⇞', pgdn: '⇟', plus: '+', minus: '−', backtick: '`'};
+  return value.split('+').map((part) => symbols[part.trim().toLowerCase()] || part.toUpperCase()).join('');
 }
 // The short code printed under each legend: what the control literally sends.
 function codeFor(assigned) {

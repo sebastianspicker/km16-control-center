@@ -44,15 +44,16 @@ public struct StockHIDDecoder {
 }
 
 public enum CaptureReplay {
+    public static let maximumBytes = 8_000_000
     /// Input is a saved composite.jsonl file. Provenance is selected explicitly by the user;
     /// historical files have no VID/PID fields and cannot prove an actual attached device identity.
     public static func controls(from data: Data) throws -> [ControlID] {
-        guard data.count <= 8_000_000 else { throw IntegrationError.message("Capture exceeds the 8 MB replay limit.") }
+        guard data.count <= maximumBytes else { throw IntegrationError.message("Capture exceeds the 8 MB replay limit.") }
         guard let text = String(data: data, encoding: .utf8) else { throw IntegrationError.message("Capture must be UTF-8 JSON lines.") }
         var decoder = StockHIDDecoder(), results: [ControlID] = []
         for (index, line) in text.split(whereSeparator: \.isNewline).enumerated() {
             let object = try JSONDecoder().decode(JSONValue.self, from: Data(line.utf8))
-            guard let hex = object["hex"].string, hex.count % 2 == 0, hex.count <= 64 else { throw IntegrationError.message("Invalid hex report on capture line \(index + 1).") }
+            guard let hex = object["hex"].string, hex.count % 2 == 0, hex.count <= 64, hex.allSatisfy(\.isHexDigit) else { throw IntegrationError.message("Invalid hex report on capture line \(index + 1).") }
             let chars = Array(hex)
             var bytes: [UInt8] = []
             for offset in stride(from: 0, to: chars.count, by: 2) {

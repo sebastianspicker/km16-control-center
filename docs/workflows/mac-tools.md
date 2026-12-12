@@ -98,8 +98,10 @@ the device.
    ```
 
 The default buffer holds the newest 2,000 records and counts dropped entries. It
-records raw bytes, IDs, and success or failure. Outbound timestamps describe call
-completion, not USB bus transmission time.
+records raw bytes, IDs, and success or failure. Outbound timestamps are taken when
+the call is issued, not at USB bus transmission. Entries are listed in completion
+order, so a device reply can appear before its request; sort by `timestamp` for
+issue order.
 
 Reloading removes the logger. Workers, frames, other tabs, and cached method
 references may bypass it, so the log is not a complete USB bus trace. Real

@@ -196,11 +196,6 @@ public struct Profile: Codable, Equatable, Sendable, Identifiable {
         bindings.first { $0.controlID == controlID }
     }
 
-    public mutating func replace(_ binding: Binding) {
-        guard let index = bindings.firstIndex(where: { $0.controlID == binding.controlID }) else { return }
-        bindings[index] = binding
-    }
-
     public static func blank(name: String) -> Profile {
         Profile(
             name: name,

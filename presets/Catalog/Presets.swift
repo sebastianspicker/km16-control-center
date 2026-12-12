@@ -144,12 +144,12 @@ public enum Presets {
                 shortcut("Previous gallery page", "ctrl+p", "Show the previous gallery page.", target),
                 shortcut("Next gallery page", "ctrl+n", "Show the next gallery page.", target),
                 shortcut("Reactions", "cmd+shift+y", "Open the Zoom meeting reactions panel.", target),
-                shortcut("Read active speaker", "cmd+2", "Ask Zoom to read the active speaker name.", target),
-                shortcut("Full screen", "cmd+shift+f", "Enter or exit Zoom full screen mode.", target),
-                shortcut("Minimal window", "cmd+shift+m", "Switch Zoom to its minimal meeting window.", target),
+                system("Volume down", "volumeDown", "Lower the default output volume."),
+                system("Volume up", "volumeUp", "Raise the default output volume."),
                 shortcut("Raise or lower hand", "alt+y", "Toggle your raised-hand state in Zoom.", target),
-                shortcut("Back in chat", "cmd+[", "Move backward in Zoom chat history.", target),
-                shortcut("Global search", "cmd+e", "Open Zoom Workplace global search.", target)
+                system("Scroll up", "scrollUp", "Scroll the Zoom window upward.", target),
+                system("Scroll down", "scrollDown", "Scroll the Zoom window downward.", target),
+                shortcut("Full screen", "cmd+shift+f", "Enter or exit Zoom full screen mode.", target)
             ]
         )
     }
@@ -179,12 +179,12 @@ public enum Presets {
                 shortcut("Zoom in", "alt+cmd+plus", "Zoom into all open images.", target),
                 shortcut("Zoom out", "alt+cmd+minus", "Zoom out of all open images.", target),
                 shortcut("Remove background", "shift+cmd+k", "Run Preview's Remove Background command.", target),
-                shortcut("Scroll up a line", "up", "Scroll upward or select the previous sidebar item.", target),
-                shortcut("Scroll down a line", "down", "Scroll downward or select the next sidebar item.", target),
                 shortcut("Previous screen", "pageup", "Move up one screen or show the previous image.", target),
                 shortcut("Next screen", "pagedown", "Move down one screen or show the next image.", target),
+                shortcut("Zoom to fit", "alt+cmd+9", "Fit images to the Preview window.", target),
                 shortcut("Previous document", "alt+pageup", "Move to the previous document in the window.", target),
                 shortcut("Next document", "alt+pagedown", "Move to the next document in the window.", target),
+                shortcut("Full screen", "ctrl+cmd+f", "Enter or leave Preview full screen mode.", target),
                 system("Smooth scroll up", "scrollUp", "Scroll the foreground Preview document upward.", target),
                 system("Smooth scroll down", "scrollDown", "Scroll the foreground Preview document downward.", target),
                 profileSwitch("Desktop", "desktop", "Switch to the Desktop preset.")

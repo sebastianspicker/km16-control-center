@@ -10,10 +10,16 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 VID, PID = 0x28E9, 0x3145
 
-def walk(nodes):
+def walk(nodes, seen=None):
+    # `ioreg -r` prints every match as a root, so a match inside another match's subtree repeats.
+    seen = set() if seen is None else seen
     for node in nodes:
+        key = node.get("IORegistryEntryID")
+        if key is not None and key in seen:
+            continue
+        seen.add(key)
         yield node
-        yield from walk(node.get("IORegistryEntryChildren", []))
+        yield from walk(node.get("IORegistryEntryChildren", []), seen)
 
 def registry(kind):
     return plistlib.loads(subprocess.check_output(["ioreg", "-a", "-r", "-c", kind]))

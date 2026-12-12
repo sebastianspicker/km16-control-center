@@ -159,7 +159,7 @@ struct StudioKeycap: View {
                 Spacer(minLength: 0)
                 Text(action.label).font(.system(size: 14, weight: .semibold).width(.condensed)).foregroundStyle(ink.color)
                     .lineLimit(2).minimumScaleFactor(0.85).multilineTextAlignment(.leading)
-                Text(StudioStyle.legendCode(action)).font(.system(size: 10, design: .monospaced)).foregroundStyle(.secondary)
+                Text(StudioStyle.legendCode(action, profiles: store.document.profiles)).font(.system(size: 10, design: .monospaced)).foregroundStyle(.secondary)
                     .lineLimit(1).truncationMode(.tail)
             }
             .padding(.horizontal, 10).padding(.vertical, 9).frame(maxWidth: .infinity, alignment: .leading).frame(height: 96)
@@ -228,7 +228,7 @@ struct StudioDial: View {
                 Text(glyph).font(.system(size: 11)).foregroundStyle(.secondary).frame(width: 12)
                 VStack(alignment: .leading, spacing: 1) {
                     Text(action.label).font(.system(size: 12, weight: .semibold).width(.condensed)).foregroundStyle(LegendInk(action.kind).color).lineLimit(1)
-                    Text(StudioStyle.legendCode(action)).font(.system(size: 10, design: .monospaced)).foregroundStyle(.secondary).lineLimit(1).truncationMode(.tail)
+                    Text(StudioStyle.legendCode(action, profiles: store.document.profiles)).font(.system(size: 10, design: .monospaced)).foregroundStyle(.secondary).lineLimit(1).truncationMode(.tail)
                 }
                 Spacer(minLength: 0)
             }

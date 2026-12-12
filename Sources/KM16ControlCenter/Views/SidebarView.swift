@@ -8,6 +8,8 @@ struct SidebarView: View {
     @State private var showingPresets = false
     @State private var editingName = false
     @State private var name = ""
+    /// The profile the rename alert was opened for; foreground matching may switch profiles while it is open.
+    @State private var renamingID: UUID?
 
     var body: some View {
         VStack(spacing: 0) {
@@ -31,7 +33,7 @@ struct SidebarView: View {
                                 .padding(.vertical, 3)
                                 .tag(profile.id)
                                 .contextMenu {
-                                    Button("Rename…") { store.select(profileID: profile.id); name = profile.name; editingName = true; showingNameEditor = true }
+                                    Button("Rename…") { store.select(profileID: profile.id); renamingID = profile.id; name = profile.name; editingName = true; showingNameEditor = true }
                                     Button("Duplicate", systemImage: "plus.square.on.square") { store.select(profileID: profile.id); store.duplicateActiveProfile() }
                                     if profile.presetID != nil { Button("Restore Preset", systemImage: "arrow.counterclockwise") { store.select(profileID: profile.id); store.resetActiveProfile() } }
                                     Divider()
@@ -51,7 +53,7 @@ struct SidebarView: View {
                 .menuStyle(.borderlessButton).menuIndicator(.hidden).help("Create a profile or add a preset").accessibilityLabel("New profile or preset")
                 Spacer()
                 Menu {
-                    Button("Rename…") { name = store.activeProfile.name; editingName = true; showingNameEditor = true }
+                    Button("Rename…") { renamingID = store.activeProfile.id; name = store.activeProfile.name; editingName = true; showingNameEditor = true }
                     Button("Duplicate") { store.duplicateActiveProfile() }
                     if store.activeProfile.presetID != nil { Button("Restore Preset") { store.resetActiveProfile() } }
                     Divider()
@@ -73,7 +75,13 @@ struct SidebarView: View {
         .alert(editingName ? "Rename Profile" : "New Profile", isPresented: $showingNameEditor) {
             TextField("Name", text: $name)
             Button(editingName ? "Rename" : "Create") {
-                if editingName { store.renameActiveProfile(to: name) } else { store.createProfile(named: name) }
+                if editingName {
+                    if let renamingID, renamingID != store.document.activeProfileID {
+                        guard store.document.profiles.contains(where: { $0.id == renamingID }) else { return }
+                        store.select(profileID: renamingID)
+                    }
+                    store.renameActiveProfile(to: name)
+                } else { store.createProfile(named: name) }
             }
             Button("Cancel", role: .cancel) {}
         }

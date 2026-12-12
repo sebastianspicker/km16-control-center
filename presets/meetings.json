@@ -195,33 +195,21 @@
         },
         {
           "action" : {
-            "detail" : "Ask Zoom to read the active speaker name.",
-            "kind" : "shortcut",
-            "label" : "Read active speaker",
-            "parameter" : "cmd+2",
-            "targetBundleID" : "us.zoom.xos"
+            "detail" : "Lower the default output volume.",
+            "kind" : "system",
+            "label" : "Volume down",
+            "parameter" : "volumeDown"
           },
           "controlID" : "encoder-1-ccw"
         },
         {
           "action" : {
-            "detail" : "Enter or exit Zoom full screen mode.",
-            "kind" : "shortcut",
-            "label" : "Full screen",
-            "parameter" : "cmd+shift+f",
-            "targetBundleID" : "us.zoom.xos"
+            "detail" : "Raise the default output volume.",
+            "kind" : "system",
+            "label" : "Volume up",
+            "parameter" : "volumeUp"
           },
           "controlID" : "encoder-1-cw"
-        },
-        {
-          "action" : {
-            "detail" : "Switch Zoom to its minimal meeting window.",
-            "kind" : "shortcut",
-            "label" : "Minimal window",
-            "parameter" : "cmd+shift+m",
-            "targetBundleID" : "us.zoom.xos"
-          },
-          "controlID" : "encoder-1-press"
         },
         {
           "action" : {
@@ -231,24 +219,34 @@
             "parameter" : "alt+y",
             "targetBundleID" : "us.zoom.xos"
           },
+          "controlID" : "encoder-1-press"
+        },
+        {
+          "action" : {
+            "detail" : "Scroll the Zoom window upward.",
+            "kind" : "system",
+            "label" : "Scroll up",
+            "parameter" : "scrollUp",
+            "targetBundleID" : "us.zoom.xos"
+          },
           "controlID" : "encoder-2-ccw"
         },
         {
           "action" : {
-            "detail" : "Move backward in Zoom chat history.",
-            "kind" : "shortcut",
-            "label" : "Back in chat",
-            "parameter" : "cmd+[",
+            "detail" : "Scroll the Zoom window downward.",
+            "kind" : "system",
+            "label" : "Scroll down",
+            "parameter" : "scrollDown",
             "targetBundleID" : "us.zoom.xos"
           },
           "controlID" : "encoder-2-cw"
         },
         {
           "action" : {
-            "detail" : "Open Zoom Workplace global search.",
+            "detail" : "Enter or exit Zoom full screen mode.",
             "kind" : "shortcut",
-            "label" : "Global search",
-            "parameter" : "cmd+e",
+            "label" : "Full screen",
+            "parameter" : "cmd+shift+f",
             "targetBundleID" : "us.zoom.xos"
           },
           "controlID" : "encoder-2-press"

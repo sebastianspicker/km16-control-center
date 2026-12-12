@@ -61,6 +61,8 @@ public final class DesktopActionRunner {
             try DesktopEvents.shortcut(ShortcutSpec.parse(action.parameter), targetPID: target.processIdentifier)
             return "Sent \(action.label) to \(target.localizedName ?? "selected app")."
         case .snippet:
+            // Checked before focusing, so an unsendable snippet never brings the target app forward.
+            guard action.parameter.utf16.count <= 16_384 else { throw IntegrationError.message("Snippets are limited to 16,384 UTF-16 units.") }
             try requireAccessibility()
             let target = try await focus(action.targetBundleID ?? fallbackTargetBundleID)
             try DesktopEvents.text(action.parameter, targetPID: target.processIdentifier)
@@ -79,6 +81,7 @@ public final class DesktopActionRunner {
                 try requireAccessibility()
                 let target = try await focus(action.targetBundleID ?? fallbackTargetBundleID)
                 guard let event = CGEvent(scrollWheelEvent2Source: nil, units: .line, wheelCount: 1, wheel1: action.normalizedParameter == "scrollUp" ? 3 : -3, wheel2: 0, wheel3: 0) else { throw IntegrationError.message("Could not create a scroll event.") }
+                event.flags = [] // a held Shift would turn this into a horizontal scroll
                 event.postToPid(target.processIdentifier)
             case "dictation": throw IntegrationError.message("Set this action to the Dictation shortcut configured in macOS Keyboard settings. The app does not assume the system shortcut.")
             default: throw IntegrationError.message("Unsupported system action.")

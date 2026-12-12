@@ -179,8 +179,8 @@ Zoom Workplace meeting, sharing, recording, participant, chat, and navigation co
 | Knob | Counterclockwise | Clockwise | Press |
 | --- | --- | --- | --- |
 | Upper-left | Previous gallery page | Next gallery page | Reactions |
-| Upper-right | Read active speaker | Full screen | Minimal window |
-| Lower | Raise or lower hand | Back in chat | Global search |
+| Upper-right | Volume down | Volume up | Raise or lower hand |
+| Lower | Scroll up | Scroll down | Full screen |
 
 ### Presentations
 
@@ -311,6 +311,6 @@ Apple Preview document, image, page, zoom, and navigation controls.
 
 | Knob | Counterclockwise | Clockwise | Press |
 | --- | --- | --- | --- |
-| Upper-left | Scroll up a line | Scroll down a line | Previous screen |
-| Upper-right | Next screen | Previous document | Next document |
+| Upper-left | Previous screen | Next screen | Zoom to fit |
+| Upper-right | Previous document | Next document | Full screen |
 | Lower | Smooth scroll up | Smooth scroll down | Desktop |

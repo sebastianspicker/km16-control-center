@@ -63,7 +63,8 @@ public struct ProfilePersistence: Sendable {
                 try preserveRecoveryCopy(fileManager: fileManager)
                 validOriginal = nil
             }
-            if let validOriginal {
+            // Saving unchanged bytes keeps the backup of the revision before them.
+            if let validOriginal, validOriginal != data {
                 _ = try Self.regularFileExists(at: backupURL, fileManager: fileManager)
                 try validOriginal.write(to: backupURL, options: [.atomic])
             }
@@ -110,13 +111,9 @@ public struct ProfilePersistence: Sendable {
         .sorted { $0.lastPathComponent < $1.lastPathComponent }
     }
 
-    public func latestRecoveryURL(fileManager: FileManager = .default) throws -> URL? {
-        try recoveryURLs(fileManager: fileManager).last
-    }
-
     private static func decodeAndMigrate(_ data: Data) throws -> ProfileDocument {
         do {
-            var document = try JSONDecoder.km16.decode(ProfileDocument.self, from: data)
+            var document = try JSONDecoder().decode(ProfileDocument.self, from: data)
             switch document.schemaVersion {
             case 1:
                 document.schemaVersion = ProfileDocument.currentSchemaVersion
@@ -225,8 +222,4 @@ private extension JSONEncoder {
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
         return encoder
     }
-}
-
-private extension JSONDecoder {
-    static var km16: JSONDecoder { JSONDecoder() }
 }

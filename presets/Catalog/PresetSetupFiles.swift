@@ -12,8 +12,10 @@ public enum PresetSetupFiles {
         }
     }
 
+    /// `presetID` may come from an imported profile file, so only catalog IDs become a file name.
     public static func guide(for presetID: String) -> String? {
-        directory().flatMap { try? String(contentsOf: $0.appendingPathComponent("\(presetID).md"), encoding: .utf8) }
+        guard Presets.all.contains(where: { $0.presetID == presetID }) else { return nil }
+        return directory().flatMap { try? String(contentsOf: $0.appendingPathComponent("\(presetID).md"), encoding: .utf8) }
     }
 
     public static func export(to destination: URL) throws {

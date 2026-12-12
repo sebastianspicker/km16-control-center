@@ -18,6 +18,7 @@ enum capture_failure {
     CAPTURE_REPORT_LIMIT,
     CAPTURE_BYTE_LIMIT,
     CAPTURE_INPUT_ERROR,
+    CAPTURE_DEVICE_REMOVED,
     CAPTURE_INVALID_REPORT,
     CAPTURE_OUTPUT_ERROR,
 };
@@ -36,6 +37,11 @@ static void fail_capture(enum capture_failure reason, uint32_t code) {
         failure_code = code;
     }
     stopped = 1;
+}
+/* An unplugged pad must end the capture as a failure, not idle until the timeout. */
+static void removed(void *context, IOReturn result, void *sender) {
+    (void)context; (void)result; (void)sender;
+    fail_capture(CAPTURE_DEVICE_REMOVED, 0);
 }
 static enum capture_failure report_rejection(const uint8_t *data, CFIndex len) {
     if (len < 0 || len > MAX_REPORT_BYTES || (len > 0 && data == NULL))
@@ -160,6 +166,7 @@ int main(int argc, char **argv) {
     }
     uint8_t buffer[MAX_REPORT_BYTES];
     IOHIDDeviceRegisterInputReportCallback(device, buffer, sizeof(buffer), input, NULL);
+    IOHIDDeviceRegisterRemovalCallback(device, removed, NULL);
     IOHIDDeviceScheduleWithRunLoop(device, CFRunLoopGetCurrent(), kCFRunLoopDefaultMode);
     signal(SIGINT, interrupt_handler);
     signal(SIGTERM, interrupt_handler);
@@ -183,6 +190,8 @@ int main(int argc, char **argv) {
     } else if (failure == CAPTURE_INPUT_ERROR) {
         fprintf(stderr, "Capture failed: input callback error 0x%08x; retained %lu reports.\n",
                 failure_code, reports);
+    } else if (failure == CAPTURE_DEVICE_REMOVED) {
+        fprintf(stderr, "Capture failed: the device was removed; retained %lu reports.\n", reports);
     } else if (failure == CAPTURE_INVALID_REPORT) {
         fprintf(stderr, "Capture failed: invalid callback report length %lld; retained %lu reports.\n",
                 (long long)invalid_length, reports);

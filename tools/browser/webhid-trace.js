@@ -92,7 +92,7 @@
     if (!selected(device)) return;
     const ids = deviceIds(device);
     const entry = {
-      timestamp: new Date().toISOString(),
+      timestamp: fields.timestamp ?? new Date().toISOString(),
       direction: fields.direction,
       method: fields.method,
       vendorId: ids.vendorId,
@@ -130,6 +130,8 @@
   }
 
   function traceCall(device, invoke, fields, successFields) {
+    // Stamp the call when it is issued: a device reply can arrive before the promise settles.
+    fields = { ...fields, timestamp: new Date().toISOString() };
     let result;
     try {
       result = invoke();

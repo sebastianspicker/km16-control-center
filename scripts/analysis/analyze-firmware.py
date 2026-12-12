@@ -113,7 +113,8 @@ def main():
         reference = payload[offset:offset + size]
         matches = [i for i in device["interfaces"]
                    if (i["PrimaryUsagePage"], i["PrimaryUsage"]) == (page, usage)]
-        live = bytes.fromhex(matches[0]["descriptor_hex"]) if len(matches) == 1 else None
+        # snapshot.py writes descriptor_hex "" when the descriptor is missing.
+        live = (bytes.fromhex(matches[0]["descriptor_hex"]) or None) if len(matches) == 1 else None
         descriptors.append({
             "usage": f"{page:04x}:{usage:04x}", "reference_file_offset": hex(offset),
             "reference_flash_address": hex(BASE + offset), "reference_hex": reference.hex(),
@@ -121,8 +122,9 @@ def main():
             "board_descriptor_available": live is not None,
             "equals_board": reference == live if live is not None else None,
             "board_reports": report_sizes(live) if live is not None else None,
-            "differing_bytes": [i for i in range(min(len(reference), len(live)))
-                                if reference[i] != live[i]] if live is not None else None,
+            # Indexes past the shorter descriptor differ too.
+            "differing_bytes": [i for i in range(max(len(reference), len(live)))
+                                if reference[i:i + 1] != live[i:i + 1]] if live is not None else None,
         })
     layout = []
     for row in definition["layouts"]["keymap"]:

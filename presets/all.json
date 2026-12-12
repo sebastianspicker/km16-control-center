@@ -2188,33 +2188,21 @@
         },
         {
           "action" : {
-            "detail" : "Ask Zoom to read the active speaker name.",
-            "kind" : "shortcut",
-            "label" : "Read active speaker",
-            "parameter" : "cmd+2",
-            "targetBundleID" : "us.zoom.xos"
+            "detail" : "Lower the default output volume.",
+            "kind" : "system",
+            "label" : "Volume down",
+            "parameter" : "volumeDown"
           },
           "controlID" : "encoder-1-ccw"
         },
         {
           "action" : {
-            "detail" : "Enter or exit Zoom full screen mode.",
-            "kind" : "shortcut",
-            "label" : "Full screen",
-            "parameter" : "cmd+shift+f",
-            "targetBundleID" : "us.zoom.xos"
+            "detail" : "Raise the default output volume.",
+            "kind" : "system",
+            "label" : "Volume up",
+            "parameter" : "volumeUp"
           },
           "controlID" : "encoder-1-cw"
-        },
-        {
-          "action" : {
-            "detail" : "Switch Zoom to its minimal meeting window.",
-            "kind" : "shortcut",
-            "label" : "Minimal window",
-            "parameter" : "cmd+shift+m",
-            "targetBundleID" : "us.zoom.xos"
-          },
-          "controlID" : "encoder-1-press"
         },
         {
           "action" : {
@@ -2224,24 +2212,34 @@
             "parameter" : "alt+y",
             "targetBundleID" : "us.zoom.xos"
           },
+          "controlID" : "encoder-1-press"
+        },
+        {
+          "action" : {
+            "detail" : "Scroll the Zoom window upward.",
+            "kind" : "system",
+            "label" : "Scroll up",
+            "parameter" : "scrollUp",
+            "targetBundleID" : "us.zoom.xos"
+          },
           "controlID" : "encoder-2-ccw"
         },
         {
           "action" : {
-            "detail" : "Move backward in Zoom chat history.",
-            "kind" : "shortcut",
-            "label" : "Back in chat",
-            "parameter" : "cmd+[",
+            "detail" : "Scroll the Zoom window downward.",
+            "kind" : "system",
+            "label" : "Scroll down",
+            "parameter" : "scrollDown",
             "targetBundleID" : "us.zoom.xos"
           },
           "controlID" : "encoder-2-cw"
         },
         {
           "action" : {
-            "detail" : "Open Zoom Workplace global search.",
+            "detail" : "Enter or exit Zoom full screen mode.",
             "kind" : "shortcut",
-            "label" : "Global search",
-            "parameter" : "cmd+e",
+            "label" : "Full screen",
+            "parameter" : "cmd+shift+f",
             "targetBundleID" : "us.zoom.xos"
           },
           "controlID" : "encoder-2-press"
@@ -3958,33 +3956,13 @@
         },
         {
           "action" : {
-            "detail" : "Scroll upward or select the previous sidebar item.",
-            "kind" : "shortcut",
-            "label" : "Scroll up a line",
-            "parameter" : "up",
-            "targetBundleID" : "com.apple.Preview"
-          },
-          "controlID" : "encoder-0-ccw"
-        },
-        {
-          "action" : {
-            "detail" : "Scroll downward or select the next sidebar item.",
-            "kind" : "shortcut",
-            "label" : "Scroll down a line",
-            "parameter" : "down",
-            "targetBundleID" : "com.apple.Preview"
-          },
-          "controlID" : "encoder-0-cw"
-        },
-        {
-          "action" : {
             "detail" : "Move up one screen or show the previous image.",
             "kind" : "shortcut",
             "label" : "Previous screen",
             "parameter" : "pageup",
             "targetBundleID" : "com.apple.Preview"
           },
-          "controlID" : "encoder-0-press"
+          "controlID" : "encoder-0-ccw"
         },
         {
           "action" : {
@@ -3994,7 +3972,17 @@
             "parameter" : "pagedown",
             "targetBundleID" : "com.apple.Preview"
           },
-          "controlID" : "encoder-1-ccw"
+          "controlID" : "encoder-0-cw"
+        },
+        {
+          "action" : {
+            "detail" : "Fit images to the Preview window.",
+            "kind" : "shortcut",
+            "label" : "Zoom to fit",
+            "parameter" : "alt+cmd+9",
+            "targetBundleID" : "com.apple.Preview"
+          },
+          "controlID" : "encoder-0-press"
         },
         {
           "action" : {
@@ -4004,7 +3992,7 @@
             "parameter" : "alt+pageup",
             "targetBundleID" : "com.apple.Preview"
           },
-          "controlID" : "encoder-1-cw"
+          "controlID" : "encoder-1-ccw"
         },
         {
           "action" : {
@@ -4012,6 +4000,16 @@
             "kind" : "shortcut",
             "label" : "Next document",
             "parameter" : "alt+pagedown",
+            "targetBundleID" : "com.apple.Preview"
+          },
+          "controlID" : "encoder-1-cw"
+        },
+        {
+          "action" : {
+            "detail" : "Enter or leave Preview full screen mode.",
+            "kind" : "shortcut",
+            "label" : "Full screen",
+            "parameter" : "ctrl+cmd+f",
             "targetBundleID" : "com.apple.Preview"
           },
           "controlID" : "encoder-1-press"

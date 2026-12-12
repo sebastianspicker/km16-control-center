@@ -80,7 +80,8 @@ def main():
         dest.write_bytes(data)
     (args.output / "analysis.json").write_text(json.dumps(result, indent=2) + "\n")
     print(json.dumps({"source_sha256": sha, "application_crc_valid": True,
-                      "all_four_descriptors_match_board": all(x["matches_snapshot"] for x in descriptors),
+                      # all([]) is True: an empty or partial snapshot must not report a full match.
+                      "all_four_descriptors_match_board": len(descriptors) == 4 and all(x["matches_snapshot"] for x in descriptors),
                       "application_bytes": suffix_offset}, indent=2))
 
 

@@ -5,6 +5,7 @@ struct SettingsView: View {
     @AppStorage("KM16.overlayFloating") private var overlayFloating = false
     @State private var bundleIDs = ""
     @State private var summary = ""
+    @State private var applyError: String?
 
     var body: some View {
         ScrollView {
@@ -26,6 +27,7 @@ struct SettingsView: View {
         .onChange(of: store.document.activeProfileID) { _, _ in syncFields() }
         .onChange(of: store.activeProfile.summary) { _, _ in syncFields() }
         .onChange(of: store.activeProfile.matchingBundleIDs) { _, _ in syncFields() }
+        .onChange(of: bundleIDs) { _, _ in applyError = nil }
     }
 
     private var matching: some View {
@@ -56,14 +58,18 @@ struct SettingsView: View {
                 Text("Separate identifiers with commas or new lines.").font(.caption).foregroundStyle(.secondary)
                 Spacer()
                 Button("Apply") {
-                    store.updateActiveProfile(
+                    let applied = store.updateActiveProfile(
                         summary: summary,
                         matchingBundleIDs: bundleIDs.split(whereSeparator: { $0 == "," || $0 == "\n" })
                             .map { $0.trimmingCharacters(in: .whitespaces) }
                             .filter { !$0.isEmpty }
                     )
+                    applyError = applied ? nil : store.statusMessage
                 }
                 .buttonStyle(.borderedProminent).tint(StudioStyle.accent)
+            }
+            if let applyError {
+                Label(applyError, systemImage: "exclamationmark.circle").font(.caption).foregroundStyle(.orange)
             }
         }
     }
@@ -90,6 +96,7 @@ struct SettingsView: View {
     }
 
     private func syncFields() {
+        applyError = nil
         summary = store.activeProfile.summary
         bundleIDs = store.activeProfile.matchingBundleIDs.joined(separator: ", ")
     }

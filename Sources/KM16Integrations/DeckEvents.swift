@@ -31,7 +31,7 @@ extension CodexDeckClient {
             requests.removeAll { $0.threadID == id }
             clearApprovalState(threadID: id)
             snapshot.turnID = turn["id"].string; snapshot.state = "Running"
-            snapshot.diff = ""; snapshot.plan = ""
+            snapshot.diff = ""; snapshot.plan = ""; snapshot.messages.removeAll()
         case "turn/completed":
             guard let completed = turn["id"].string else { return }
             snapshot.completedTurns.insert(completed)
@@ -49,9 +49,14 @@ extension CodexDeckClient {
             snapshot.plan = params["plan"].array.map { "\($0["status"].string ?? "pending"): \($0["step"].string ?? "")" }.joined(separator: "\n")
         case "item/agentMessage/delta":
             let key = params["itemId"].string ?? "latest"
-            let delta = params["delta"].string ?? ""
-            // Runs for every streamed token: check and trim in UTF-8 bytes, never by walking Characters.
-            snapshot.messages[key] = Self.keepingLast(100_000, of: snapshot.messages[key, default: ""] + delta)
+            var delta = params["delta"].string ?? ""
+            if !snapshot.messages.contains(key) {
+                // Bound the id set without forgetting the message being streamed.
+                if snapshot.messages.count >= 128 { snapshot.messages.removeAll() }
+                snapshot.messages.insert(key)
+                if !snapshot.output.isEmpty { delta = "\n\n" + delta }
+            }
+            // Runs for every streamed token: trim in UTF-8 bytes, never by walking Characters.
             snapshot.output = Self.keepingLast(200_000, of: snapshot.output + delta)
         case "item/completed":
             let item = params["item"]
@@ -63,14 +68,13 @@ extension CodexDeckClient {
                 approvalEvidence.removeValue(forKey: key)
                 approvalEvidenceOrder.removeAll { $0 == key }
             }
-            if item["type"].string == "agentMessage", let key = item["id"].string, snapshot.messages[key] == nil {
-                snapshot.output = String((snapshot.output + "\n" + (item["text"].string ?? "")).suffix(200_000))
+            if item["type"].string == "agentMessage", let key = item["id"].string, !snapshot.messages.contains(key) {
+                let separator = snapshot.output.isEmpty ? "" : "\n\n"
+                snapshot.output = Self.keepingLast(200_000, of: snapshot.output + separator + (item["text"].string ?? ""))
             }
         case "error": lastError = params["error"]["message"].string ?? "Codex reported an error."
         default: return
         }
-        // Bound auxiliary per-item bookkeeping independently of the visible transcript.
-        if snapshot.messages.count > 128 { snapshot.messages.removeAll() }
         snapshots[id] = snapshot; publish(id)
     }
     private func receiveRequest(_ message: JSONValue, method: String) {
@@ -101,9 +105,26 @@ extension CodexDeckClient {
         guard let id = thread["id"].string else { return }
         var snapshot = DeckSnapshot()
         for turn in thread["turns"].array {
-            if turn["status"].string == "inProgress" { snapshot.turnID = turn["id"].string; snapshot.state = "Running" }
+            let inProgress = turn["status"].string == "inProgress"
+            if inProgress { snapshot.turnID = turn["id"].string; snapshot.state = "Running" }
             for item in turn["items"].array where item["type"].string == "agentMessage" {
-                snapshot.output = String((snapshot.output + (item["text"].string ?? "") + "\n\n").suffix(200_000))
+                // Its text is shown already: further deltas continue it and its completion adds nothing.
+                if inProgress, let itemID = item["id"].string { snapshot.messages.insert(itemID) }
+                // Separate messages, but end on the last one: its streamed deltas continue it.
+                let separator = snapshot.output.isEmpty ? "" : "\n\n"
+                snapshot.output = Self.keepingLast(200_000, of: snapshot.output + separator + (item["text"].string ?? ""))
+            }
+        }
+        // Re-opening a thread keeps what the resume result does not carry: for the turn being
+        // streamed, or, when idle, for the last turn if this client saw it complete (no newer turn ran).
+        if let known = snapshots[id] {
+            snapshot.completedTurns = known.completedTurns
+            let lastTurnID = thread["turns"].array.last?["id"].string
+            let sameTurn = snapshot.turnID == nil
+                ? known.turnID == nil && lastTurnID.map(known.completedTurns.contains) == true
+                : snapshot.turnID == known.turnID
+            if sameTurn {
+                snapshot.diff = known.diff; snapshot.plan = known.plan; snapshot.messages.formUnion(known.messages)
             }
         }
         snapshots[id] = snapshot
@@ -116,10 +137,15 @@ extension CodexDeckClient {
         // again on the main actor for every streamed token.
         if diff != snapshot.diff {
             diff = snapshot.diff
-            var seen = Set<String>()
+            var seen = Set<String>(), removed: String?
             changedFiles = diff.split(separator: "\n").compactMap { line in
-                guard line.hasPrefix("+++ b/") else { return nil }
-                let name = String(line.dropFirst(6)); return seen.insert(name).inserted ? name : nil
+                // A deleted file has no "+++ b/" name: take it from its "--- a/" line.
+                if line.hasPrefix("--- a/") { removed = String(line.dropFirst(6)); return nil }
+                let name: String
+                if line.hasPrefix("+++ b/") { name = String(line.dropFirst(6)) }
+                else if line == "+++ /dev/null", let removed { name = removed }
+                else { return nil }
+                return seen.insert(name).inserted ? name : nil
             }
         }
         selectedFileIndex = min(max(0, selectedFileIndex), max(0, changedFiles.count - 1))

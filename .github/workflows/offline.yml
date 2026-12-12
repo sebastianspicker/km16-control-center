@@ -39,5 +39,13 @@ jobs:
           cmake -S firmware/custom -B build/custom
           cmake --build build/custom
           ./build/custom/km16_custom_demo
+          cmake --build build/custom --target cortex-m3-objects
+      - name: Build the HID capture tool and check the browser scripts
+        run: |
+          bash scripts/build.sh
+          node --check site/app.js
+          node --check tools/browser/webhid-trace.js
+      - name: Build the browser demo site
+        run: python3 scripts/build-site.py --output "$RUNNER_TEMP/site"
       - name: Validate the unsigned app bundle build
         run: bash script/build_and_run.sh --build-only

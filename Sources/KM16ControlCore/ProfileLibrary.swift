@@ -157,7 +157,7 @@ public struct ProfileLibrary: Equatable, Sendable {
             mapped.bindings = mapped.bindings.map { binding in
                 var binding = binding
                 if binding.action.kind == .profileSwitch,
-                   let sourceID = UUID(uuidString: binding.action.parameter),
+                   let sourceID = UUID(uuidString: binding.action.normalizedParameter),
                    let destinationID = destinations[sourceID] {
                     binding.action.parameter = destinationID.uuidString
                 }
@@ -194,7 +194,9 @@ public struct ProfileLibrary: Equatable, Sendable {
 
     public func resolveForegroundMatch(bundleID: String?, fallback: Profile) -> ForegroundMatch {
         if let bundleID, let match = document.profiles.first(where: { $0.matchingBundleIDs.contains(bundleID) }) {
-            guard match.id != document.activeProfileID else { return .unchanged }
+            // Several profiles may match one app (a duplicate keeps its IDs): keep the active one.
+            guard match.id != document.activeProfileID,
+                  activeProfile?.matchingBundleIDs.contains(bundleID) != true else { return .unchanged }
             return .matched(bundleID: bundleID, profile: match)
         } else if fallback.id != document.activeProfileID {
             return .fallback(fallback)

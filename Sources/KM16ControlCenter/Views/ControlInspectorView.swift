@@ -90,7 +90,7 @@ struct ControlInspectorView: View {
             } else { processFields }
         case .obsAction:
             inspectorField("OBS action") {
-                Picker("OBS action", selection: parameterBinding) {
+                Picker("OBS action", selection: pickedParameterBinding) {
                     ForEach(OBSOperation.allCases, id: \.self) { Text(friendlyName($0.rawValue)).tag($0.rawValue) }
                 }.labelsHidden().pickerStyle(.menu).frame(maxWidth: .infinity, alignment: .leading)
             }
@@ -107,7 +107,7 @@ struct ControlInspectorView: View {
             if agentChoiceBinding.wrappedValue == customPrompt { inspectorField("Custom prompt") { TextEditor(text: customPromptBinding).font(.body.monospaced()).frame(minHeight: 100).accessibilityLabel("Custom agent prompt") } }
         case .system:
             inspectorField("System action") {
-                Picker("System action", selection: parameterBinding) { ForEach(ActionValidator.systemParameters, id: \.self) { Text(friendlyName($0)).lineLimit(1).truncationMode(.tail).tag($0) } }
+                Picker("System action", selection: pickedParameterBinding) { ForEach(ActionValidator.systemParameters, id: \.self) { Text(friendlyName($0)).lineLimit(1).truncationMode(.tail).tag($0) } }
                     .labelsHidden().pickerStyle(.menu).fixedSize(horizontal: false, vertical: true).frame(maxWidth: .infinity, alignment: .leading)
             }
         case .profileSwitch:
@@ -143,7 +143,7 @@ struct ControlInspectorView: View {
     private var processFields: some View {
         VStack(alignment: .leading, spacing: 8) {
             inspectorField("Executable path") { TextField("Executable path", text: processExecutableBinding) }
-            Button("Choose Executable…") { ProfilePanels.chooseExecutable { url in if let url { processExecutableBinding.wrappedValue = url.path } } }
+            Button("Choose Executable…") { ProfilePanels.chooseExecutable { url in if let url { updateProcess(typing: false) { $0.executable = url.path } } } }
             Text("Arguments").font(.system(size: 11, weight: .medium)).foregroundStyle(.secondary)
             if processArgumentsBinding.wrappedValue.isEmpty {
                 Text("No arguments").font(.caption).foregroundStyle(.secondary)
@@ -159,7 +159,7 @@ struct ControlInspectorView: View {
             Button("Add Argument", systemImage: "plus") { appendProcessArgument() }
             Text("Each row is one literal process argument; empty arguments are retained.").font(.caption).foregroundStyle(.secondary)
             inspectorField("Working directory") { TextField("Optional", text: processDirectoryBinding) }
-            inspectorField("Timeout seconds") { TextField("Timeout seconds", text: processTimeoutBinding) }
+            inspectorField("Timeout seconds") { TextField("Timeout seconds", value: processTimeoutBinding, format: .number) }
         }
     }
 
@@ -187,7 +187,7 @@ struct ControlInspectorView: View {
         ProfilePanels.chooseApplication { url in
             guard let url else { return }
             guard let identifier = Bundle(url: url)?.bundleIdentifier else { appPickerError = "The selected application has no bundle identifier."; return }
-            var action = store.selectedBinding.action; apply(&action, identifier); store.updateSelected(action: action)
+            var action = store.selectedBinding.action; apply(&action, identifier); store.updateSelected(action: action, typing: false)
         }
     }
 
@@ -195,21 +195,24 @@ struct ControlInspectorView: View {
     private var labelBinding: SwiftUI.Binding<String> { binding(\.label) }
     private var parameterBinding: SwiftUI.Binding<String> { binding(\.parameter) }
     private var detailBinding: SwiftUI.Binding<String> { binding(\.detail) }
+    /// Picker tags are exact identifiers; read the parameter trimmed, as validation and Run Selected do.
+    private var pickedParameterBinding: SwiftUI.Binding<String> { SwiftUI.Binding(get: { store.selectedBinding.action.normalizedParameter }, set: { parameterBinding.wrappedValue = $0 }) }
     private var targetBundleBinding: SwiftUI.Binding<String> { SwiftUI.Binding(get: { store.selectedBinding.action.targetBundleID ?? "" }, set: { updateTarget($0.isEmpty ? nil : $0) }) }
     private var kindBinding: SwiftUI.Binding<ActionKind> { SwiftUI.Binding(get: { store.selectedBinding.action.kind }, set: { value in store.updateSelected(action: store.selectedBinding.action.changingKind(to: value)) }) }
-    private var agentChoiceBinding: SwiftUI.Binding<String> { SwiftUI.Binding(get: { store.selectedBinding.action.parameter.hasPrefix("prompt:") ? customPrompt : store.selectedBinding.action.parameter }, set: { value in var action = store.selectedBinding.action; action.parameter = value == customPrompt ? "prompt:" : value; store.updateSelected(action: action) }) }
-    private var customPromptBinding: SwiftUI.Binding<String> { SwiftUI.Binding(get: { String(store.selectedBinding.action.parameter.dropFirst("prompt:".count)) }, set: { value in var action = store.selectedBinding.action; action.parameter = "prompt:\(value)"; store.updateSelected(action: action) }) }
+    private var agentChoiceBinding: SwiftUI.Binding<String> { SwiftUI.Binding(get: { store.selectedBinding.action.normalizedParameter.hasPrefix("prompt:") ? customPrompt : store.selectedBinding.action.normalizedParameter }, set: { value in var action = store.selectedBinding.action; action.parameter = value == customPrompt ? "prompt:" : value; store.updateSelected(action: action) }) }
+    private var customPromptBinding: SwiftUI.Binding<String> { SwiftUI.Binding(get: { String(store.selectedBinding.action.normalizedParameter.dropFirst("prompt:".count)) }, set: { value in var action = store.selectedBinding.action; action.parameter = "prompt:\(value)"; store.updateSelected(action: action) }) }
     private var profileSwitchBinding: SwiftUI.Binding<String> { SwiftUI.Binding(get: { profileSwitchSelection }, set: { value in var action = store.selectedBinding.action; action.parameter = value; store.updateSelected(action: action) }) }
     private var profileSwitchSelection: String {
-        let parameter = store.selectedBinding.action.parameter
-        // Show the profile Preview would switch to; menu tags are uppercase UUID strings.
+        // Read it as Preview and validation do (trimmed); menu tags are uppercase UUID strings.
+        let parameter = store.selectedBinding.action.normalizedParameter
         if case .profile(let id) = ProfileLibrary(document: store.document).resolveProfileSwitch(parameter: parameter) { return id.uuidString }
         return parameter
     }
 
     private var processExecutableBinding: SwiftUI.Binding<String> { processBinding(\.executable) }
     private var processDirectoryBinding: SwiftUI.Binding<String> { SwiftUI.Binding(get: { processSpec.workingDirectory ?? "" }, set: { value in updateProcess { $0.workingDirectory = value.isEmpty ? nil : value } }) }
-    private var processTimeoutBinding: SwiftUI.Binding<String> { SwiftUI.Binding(get: { String(processSpec.timeoutSeconds) }, set: { value in updateProcess { $0.timeoutSeconds = Double(value) ?? 0 } }) }
+    // A number field commits on Return or focus loss; a text binding re-formatted the value on every keystroke.
+    private var processTimeoutBinding: SwiftUI.Binding<Double> { SwiftUI.Binding(get: { processSpec.timeoutSeconds }, set: { value in updateProcess { $0.timeoutSeconds = value } }) }
     private var processArgumentsBinding: SwiftUI.Binding<[String]> { SwiftUI.Binding(get: { processSpec.args }, set: { value in updateProcess { $0.args = value } }) }
     private var processSpec: ProcessSpec {
         guard let data = store.selectedBinding.action.parameter.data(using: .utf8),
@@ -219,9 +222,9 @@ struct ControlInspectorView: View {
         return decoded
     }
     private func processBinding(_ keyPath: WritableKeyPath<ProcessSpec, String>) -> SwiftUI.Binding<String> { SwiftUI.Binding(get: { processSpec[keyPath: keyPath] }, set: { value in updateProcess { $0[keyPath: keyPath] = value } }) }
-    private func updateProcess(_ change: (inout ProcessSpec) -> Void) { var spec = processSpec; change(&spec); var action = store.selectedBinding.action; action.parameter = spec.encoded(); store.updateSelected(action: action) }
+    private func updateProcess(typing: Bool = true, _ change: (inout ProcessSpec) -> Void) { var spec = processSpec; change(&spec); var action = store.selectedBinding.action; action.parameter = spec.encoded(); store.updateSelected(action: action, typing: typing) }
     private func processArgumentBinding(_ index: Int) -> SwiftUI.Binding<String> { SwiftUI.Binding(get: { processSpec.args.indices.contains(index) ? processSpec.args[index] : "" }, set: { value in var args = processArgumentsBinding.wrappedValue; guard args.indices.contains(index) else { return }; args[index] = value; processArgumentsBinding.wrappedValue = args }) }
-    private func appendProcessArgument() { var args = processArgumentsBinding.wrappedValue; args.append(""); processArgumentsBinding.wrappedValue = args }
-    private func removeProcessArgument(at index: Int) { var args = processArgumentsBinding.wrappedValue; guard args.indices.contains(index) else { return }; args.remove(at: index); processArgumentsBinding.wrappedValue = args }
+    private func appendProcessArgument() { updateProcess(typing: false) { $0.args.append("") } }
+    private func removeProcessArgument(at index: Int) { updateProcess(typing: false) { if $0.args.indices.contains(index) { $0.args.remove(at: index) } } }
     private func binding(_ keyPath: WritableKeyPath<ControlAction, String>) -> SwiftUI.Binding<String> { SwiftUI.Binding(get: { store.selectedBinding.action[keyPath: keyPath] }, set: { value in var action = store.selectedBinding.action; action[keyPath: keyPath] = value; store.updateSelected(action: action) }) }
 }

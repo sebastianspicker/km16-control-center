@@ -178,7 +178,7 @@ struct ContentView: View {
         do {
             let controls = try await Task.detached(priority: .userInitiated) {
                 let attributes = try FileManager.default.attributesOfItem(atPath: url.path)
-                guard let size = attributes[.size] as? NSNumber, size.intValue <= 8 * 1024 * 1024 else {
+                guard let size = attributes[.size] as? NSNumber, size.intValue <= CaptureReplay.maximumBytes else {
                     throw CaptureReplayError.tooLarge
                 }
                 return try CaptureReplay.controls(from: Data(contentsOf: url, options: .mappedIfSafe))
